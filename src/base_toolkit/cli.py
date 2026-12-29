@@ -10,6 +10,7 @@ from typing import Sequence
 
 from base_toolkit.basenames import resolve_basename, reverse_basename
 from base_toolkit.blocks import get_block, get_receipt, get_transaction
+from base_toolkit import cli_extensions
 from base_toolkit.checksum import checksum_matches_or_unchecksummed, to_checksum_address
 from base_toolkit.eas import get_attestation, get_schema, is_attestation_valid
 from base_toolkit.gas import estimate_fees
@@ -71,6 +72,7 @@ def _build_parser() -> argparse.ArgumentParser:
     nft.add_argument("--contract", required=True)
     nft.add_argument("--owner", help="Owner address for balanceOf")
     nft.add_argument("--token-id", type=int, help="Token id for ownerOf and tokenURI")
+    cli_extensions.register(sub)
     return parser
 
 
@@ -310,6 +312,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
     try:
+        if args.command in cli_extensions.COMMANDS:
+            return cli_extensions.run(args)
         if args.command == "networks":
             return _print_networks()
         if args.command == "gas":
