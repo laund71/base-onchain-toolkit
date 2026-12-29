@@ -2,7 +2,7 @@
 
 Zero-dependency Python 3 and Solidity starter toolkit for builders on **Base Mainnet** (`8453`) and **Base Sepolia** (`84532`).
 
-The Python package uses only the standard library. It talks to public JSON-RPC endpoints, encodes a small set of ERC-20 calls, reads ETH and token balances, estimates Base fees, and checks published Base Guild Onchain thresholds. It also checksums addresses, reads blocks and receipts, resolves Basenames, looks up EAS attestations, and reads ERC-721 ownership. A minimal tip-jar contract lives in `contracts/`.
+The Python package uses only the standard library. It talks to public JSON-RPC endpoints, encodes a small set of ERC-20 calls, reads ETH and token balances, estimates Base fees, and checks published Base Guild Onchain thresholds. It also checksums addresses, reads blocks and receipts, resolves Basenames, looks up EAS attestations, and reads ERC-721 ownership. It also supports generic ABI encoding, ERC-1155, event logs, offline transaction decoding, proxy inspection, and fee history. A minimal tip-jar contract lives in `contracts/`.
 
 ## Requirements
 
@@ -54,6 +54,8 @@ python -m base_toolkit nft --contract 0x... --token-id 1
 
 `nft` reads an ERC-721 collection name and, when requested, `balanceOf`, `ownerOf`, and `tokenURI`. A reverted `ownerOf` or `tokenURI` is reported as null.
 
+See [docs/advanced.md](docs/advanced.md) for ABI decoding, ERC-1155, event logs, raw transactions, contract inspection, and fee history commands.
+
 ## Library layout
 
 | Module | Purpose |
@@ -70,6 +72,13 @@ python -m base_toolkit nft --contract 0x... --token-id 1
 | `base_toolkit.basenames` | Read-only Basename forward and reverse resolution |
 | `base_toolkit.eas` | Read-only EAS attestation and schema lookups |
 | `base_toolkit.nfts` | Read-only ERC-721 balance, owner, and token URI helpers |
+| `base_toolkit.codec` | Generic Solidity ABI encoding, decoding, and revert decoding |
+| `base_toolkit.erc1155` | Read-only ERC-1155 and ERC-165 reads |
+| `base_toolkit.events` | Chunked event log queries and event decoding |
+| `base_toolkit.rlp` | Canonical RLP encoding and decoding |
+| `base_toolkit.transactions` | Offline decoding of serialized transactions |
+| `base_toolkit.contracts` | Contract bytecode, proxy discovery, and CREATE/CREATE2 addresses |
+| `base_toolkit.fee_history` | Chain id verification and EIP-1559 fee history |
 | `contracts/BaseTipJar.sol` | Minimal owner-withdraw tip jar |
 
 ## Examples

@@ -1,0 +1,129 @@
+# Decoding, events, contracts, and fee history
+
+These commands are read-only or run entirely offline. Network commands accept
+--network base (the default) or --network base-sepolia.
+
+## CLI
+
+```bash
+# Encode calldata offline. This does not create or send a transaction.
+python -m base_toolkit abi-encode --signature 'transfer(address,uint256)' \
+  --values '["0x1111111111111111111111111111111111111111", 1000000]'
+
+# Decode either function calldata or raw ABI return data.
+python -m base_toolkit abi-decode --signature 'transfer(address,uint256)' --data 0x...
+python -m base_toolkit abi-decode --types '["uint256","string"]' --data 0x...
+python -m base_toolkit decode-revert --data 0x...
+
+# Decode serialized data offline.
+python -m base_toolkit decode-rlp --data 0xc88363617483646f67
+python -m base_toolkit decode-raw-tx --data 0x...
+
+# Read ERC-1155 tokens.
+python -m base_toolkit erc1155 --contract 0x... --owner 0x... --token-id 1 --token-id 2 --uri
+
+# Read events. Repeat --address or --event to include more than one.
+python -m base_toolkit logs --from-block 1000 --to-block 1010 --address 0x...
+python -m base_toolkit receipt-logs --hash 0x...
+python -m base_toolkit receipt-logs --hash 0x... \
+  --event 'TipReceived(address indexed sender, uint256 amount, string note)'
+
+# Inspect contracts and derive deployment addresses.
+python -m base_toolkit contract --address 0x...
+python -m base_toolkit create-address --sender 0x... --nonce 0
+python -m base_toolkit create-address --sender 0x... --salt 0x... --init-code 0x...
+
+# Check the chain and read fees.
+python -m base_toolkit chain-check --client-version
+python -m base_toolkit fee-history --count 5 --percentiles 10,50,90
+```
+
+Replace each 0x... placeholder with the corresponding full value.
+
+## Library usage
+
+### ABI encoding and decoding
+
+`base_toolkit.codec` supports unsigned and signed integers, addresses, booleans,
+fixed and dynamic bytes, strings, dynamic and fixed arrays, and tuples.
+Signatures accept optional parameter names.
+
+```python
+from base_toolkit.codec import decode, decode_call, encode, encode_call
+
+data = encode_call("tip(string)", ["hello"])
+assert decode_call("tip(string note)", data) == ("hello",)
+assert decode(["(uint8,int8)[]"], encode(["(uint8,int8)[]"], [[(1, -1)]])) == ([(1, -1)],)
+```
+
+`decode_revert` recognizes `Error(string)` and `Panic(uint256)` and returns the
+selector and remaining data for custom errors. In CLI JSON input and output,
+bytes are represented as `0x`-prefixed hex.
+
+### ERC-1155 and ERC-165
+
+```python
+from base_toolkit.erc1155 import (
+    ERC1155_INTERFACE, get_multi_token_balances, get_multi_token_uri, supports_interface,
+)
+from base_toolkit.rpc import RpcClient
+
+client = RpcClient("base")
+supports = supports_interface(client, contract, ERC1155_INTERFACE)
+balances = get_multi_token_balances(client, contract, owner, [1, 2, 3])
+uri = get_multi_token_uri(client, contract, 1)
+```
+
+URI substitution follows ERC-1155 and replaces `{id}` with a 64-character
+lowercase hexadecimal token id. `is_approved_for_all` reads operator approvals.
+
+### Event logs
+
+```python
+from base_toolkit.events import ERC20_TRANSFER, get_logs
+
+logs = get_logs(
+    client,
+    from_block=1000,
+    to_block=1050,
+    address=client.network.token("USDC"),
+    topics=[ERC20_TRANSFER.topic, None, ERC20_TRANSFER.topic_for("to", owner)],
+    chunk_size=20,
+)
+```
+
+Ranges include both endpoints. A query is limited to 100,000 blocks by default;
+`max_blocks` changes that limit. Public RPC providers may impose smaller limits,
+so reduce `chunk_size` if a provider rejects a query.
+
+The default decoder distinguishes ERC-20 and ERC-721 transfers and approvals by
+their layouts and also understands ERC-1155 transfers and `ApprovalForAll`.
+Unknown or ambiguous logs retain their raw topics and data, with `event` set to
+`None`. Indexed strings, bytes, arrays, and structs appear as hashes because the
+original values are not stored in the log. The CLI omits unmatched logs when
+`--event` is specified.
+
+### Transactions and RLP
+
+`base_toolkit.transactions.decode_raw_transaction` decodes legacy transactions,
+EIP-2930 access-list transactions, EIP-1559 dynamic-fee transactions, EIP-4844
+blob transactions in execution-layer form, and EIP-7702 set-code transactions.
+It detects whether signature fields are present but does not verify the
+signature or recover the sender. `base_toolkit.rlp` provides canonical encoding
+and rejects malformed or non-canonical encodings.
+
+### Contract inspection
+
+`inspect_contract` returns bytecode size and hash and resolves one level of
+EIP-1967 implementation or beacon proxies, EIP-1167 minimal proxies, and
+EIP-7702 delegation designators. Custom proxy layouts are not resolved.
+`get_code` and `get_storage` perform individual reads. `create_address` and
+`create2_address` derive deployment addresses offline and do not deploy anything.
+
+### Chain and fee history
+
+`check_chain` raises `RpcError` if the endpoint reports a different chain id.
+`get_fee_history` returns base fees, gas usage ratios, and priority fee
+percentiles. Its `suggest_fees` method computes suggested EIP-1559 values from
+twice the next base fee plus the median of the highest requested priority
+percentile. These values are estimates only.
