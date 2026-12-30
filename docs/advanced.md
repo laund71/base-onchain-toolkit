@@ -151,3 +151,106 @@ EIP-7702 delegation designators. Custom proxy layouts are not resolved.
 percentiles. Its `suggest_fees` method computes suggested EIP-1559 values from
 twice the next base fee plus the median of the highest requested priority
 percentile. These values are estimates only.
+
+### Token units
+
+`base_toolkit.units` converts token amounts with 0 through 77 decimals exactly,
+using `Decimal`. It rejects negative amounts, booleans, floating-point input,
+and amounts that require rounding. Formatting never uses scientific notation.
+
+```python
+from base_toolkit.units import format_units, from_base_units, to_base_units
+
+base_units = to_base_units("12.5", 6)       # 12500000
+amount = from_base_units(base_units, 6)     # Decimal("12.500000")
+print(format_units(base_units, 6, "USDC"))  # 12.500000 USDC
+```
+
+### Multicall3
+
+Multicall3 uses `0xcA11bde05977b3631167028862bE2a173976CA11` on both Base Mainnet
+and Base Sepolia. `aggregate3` performs one read-only `eth_call`.
+
+```python
+from base_toolkit.codec import encode_call
+from base_toolkit.multicall import Multicall3Call, encode_aggregate3
+from base_toolkit.rpc import RpcClient
+
+client = RpcClient("base")
+calls = [
+    Multicall3Call(client.network.token("USDC"), encode_call("decimals()"), allow_failure=True),
+    Multicall3Call(client.network.token("USDC"), encode_call("symbol()")),
+]
+calldata = encode_aggregate3(calls)  # Offline encoding only.
+```
+
+Run the batch with `aggregate3(client, calls, block="latest")`. Each returned
+`Multicall3Result` has `success` and `return_data`. A failed subcall with
+`allow_failure=True` is returned with its revert data; if any required subcall
+fails, Multicall3 reverts the whole batch. `decode_aggregate3` decodes return
+data, and `decode_aggregate3_call` decodes calldata.
+
+### EIP-712 typed data
+
+```python
+from base_toolkit.eip712 import domain_separator, hash_struct, hash_typed_data
+
+types = {
+    "Person": [
+        {"name": "wallet", "type": "address"},
+        {"name": "name", "type": "string"},
+    ],
+}
+domain = {"name": "Base Toolkit", "version": "1", "chainId": 8453}
+person = {"wallet": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", "name": "Alice"}
+digest = hash_typed_data({
+    "types": types,
+    "primaryType": "Person",
+    "domain": domain,
+    "message": person,
+})
+separator = domain_separator(domain, types)
+message_hash = hash_struct("Person", person, types)
+```
+
+The hasher supports nested structs, dynamic and fixed arrays, strings, bytes,
+addresses, and integers. In JSON, represent bytes as `0x`-prefixed hex.
+If `EIP712Domain` is omitted from `types`, its fields are inferred from the
+domain object. The final digest is Keccak-256 of `0x1901`, the domain separator,
+and the message hash. This module only hashes data; it does not sign it.
+
+### Sign-In with Ethereum
+
+Use `base_toolkit.siwe.parse_siwe(text)` to parse an EIP-4361 message into a
+`SiweMessage`, which `to_dict()` converts into a dictionary. Invalid messages
+raise `SiweError`, a subclass of `ValueError`. `is_base_chain` reports whether
+the message targets Base Mainnet or Base Sepolia, and `require_base_chain`
+raises an error for other chains. `is_time_valid` checks the optional expiration
+and not-before timestamps. Parsing does not verify a signature; applications
+must separately verify the signature, expected domain, and nonce.
+
+### ERC-20 metadata and pair reserves
+
+```python
+from base_toolkit.defi import get_pair_reserves, get_token_metadata
+from base_toolkit.rpc import RpcClient
+
+client = RpcClient("base")
+```
+
+`get_token_metadata(client, token, block="latest")` returns the token's `name`,
+`symbol`, `decimals`, and `total_supply`, plus a `formatted_total_supply`
+property. It supports legacy bytes32 names and symbols.
+`get_pair_reserves(client, pair, block="latest")` returns `token0`, `token1`,
+`reserve0`, `reserve1`, and `block_timestamp_last`. Both readers raise
+`RpcError` for reverted or invalid responses. Pass a fixed block number so all
+reads refer to the same state.
+
+### Examples
+
+Run the offline examples from the repository root after installing the package:
+
+```bash
+python examples/offline_messages.py
+python examples/offline_token_reads.py
+```

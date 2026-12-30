@@ -54,7 +54,7 @@ python -m base_toolkit nft --contract 0x... --token-id 1
 
 `nft` reads an ERC-721 collection name and, when requested, `balanceOf`, `ownerOf`, and `tokenURI`. A reverted `ownerOf` or `tokenURI` is reported as null.
 
-See [docs/advanced.md](docs/advanced.md) for ABI decoding, ERC-1155, event logs, raw transactions, contract inspection, and fee history commands.
+See [docs/advanced.md](docs/advanced.md) for ABI decoding, ERC-1155, event logs, raw transactions, contract inspection, fee history, token units, Multicall3, EIP-712, and Sign-In with Ethereum commands.
 
 ## Library layout
 
@@ -79,6 +79,11 @@ See [docs/advanced.md](docs/advanced.md) for ABI decoding, ERC-1155, event logs,
 | `base_toolkit.transactions` | Offline decoding of serialized transactions |
 | `base_toolkit.contracts` | Contract bytecode, proxy discovery, and CREATE/CREATE2 addresses |
 | `base_toolkit.fee_history` | Chain id verification and EIP-1559 fee history |
+| `base_toolkit.units` | Exact conversions between integer base units and decimal token amounts |
+| `base_toolkit.multicall` | Multicall3 aggregate3 encoding, decoding, and read-only batched calls |
+| `base_toolkit.eip712` | Offline EIP-712 typed structured data hashing |
+| `base_toolkit.siwe` | Offline EIP-4361 Sign-In with Ethereum message parsing |
+| `base_toolkit.defi` | Read-only ERC-20 metadata and Uniswap V2-style pair reserves |
 | `contracts/BaseTipJar.sol` | Minimal owner-withdraw tip jar |
 
 ## Examples
