@@ -7,7 +7,7 @@ import json
 from dataclasses import asdict, is_dataclass
 from typing import Any
 
-from base_toolkit import codec, contracts, erc1155, events, fee_history, rlp, transactions
+from base_toolkit import cli_token_tools, codec, contracts, erc1155, events, fee_history, rlp, transactions
 from base_toolkit.rpc import RpcClient
 
 
@@ -65,7 +65,7 @@ COMMANDS = {
     "create-address",
     "chain-check",
     "fee-history",
-}
+} | cli_token_tools.COMMANDS
 
 
 def register(sub: Any) -> None:
@@ -133,11 +133,17 @@ def register(sub: Any) -> None:
         default="10,50,90",
         help="Comma-separated ascending percentiles; empty string disables rewards",
     )
+    cli_token_tools.register(add)
 
 
 def run(args: argparse.Namespace) -> int:
     command = args.command
     result: Any
+
+    if command in cli_token_tools.COMMANDS:
+        result = cli_token_tools.run(args, RpcClient)
+        print(json.dumps(result, indent=2, default=_json_default))
+        return 0
 
     if command == "abi-encode":
         _, types = codec.split_signature(args.signature)

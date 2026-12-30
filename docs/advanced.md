@@ -36,9 +36,33 @@ python -m base_toolkit create-address --sender 0x... --salt 0x... --init-code 0x
 # Check the chain and read fees.
 python -m base_toolkit chain-check --client-version
 python -m base_toolkit fee-history --count 5 --percentiles 10,50,90
+
+
+# Convert token amounts offline.
+python -m base_toolkit units --decimals 6 --amount 12.5 --symbol USDC
+python -m base_toolkit units --decimals 18 --base-units 1000000000000000000
+
+# Encode and decode Multicall3 data offline.
+python -m base_toolkit multicall --encode '[{"target":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","call_data":"0x313ce567","allow_failure":true}]'
+python -m base_toolkit multicall --decode-call 0x...
+python -m base_toolkit multicall --decode 0x...
+
+# Hash typed data and parse sign-in messages offline.
+python -m base_toolkit eip712-hash --file typed-data.json
+python -m base_toolkit siwe-parse --file sign-in.txt --require-base
+
+# Read token metadata and liquidity pair reserves.
+python -m base_toolkit erc20-meta --contract 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 --block latest
+python -m base_toolkit pair-reserves --pair 0x... --network base-sepolia --block latest
 ```
 
 Replace each 0x... placeholder with the corresponding full value.
+
+`eip712-hash` also accepts inline JSON with `--data`, and `siwe-parse` accepts
+the message text with `--message`. Use `--file -` to read either input from
+standard input. `multicall --encode` builds aggregate3 calldata,
+`--decode-call` reverses that encoding, and `--decode` decodes the returned
+results. All three Multicall3 CLI modes are offline.
 
 ## Library usage
 
