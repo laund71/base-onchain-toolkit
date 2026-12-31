@@ -12,6 +12,7 @@ python examples/decode_calldata.py
 python examples/read_transfers.py WETH --network base --blocks 2
 python examples/offline_messages.py
 python examples/offline_token_reads.py
+python examples/offline_protocol_reads.py
 ```
 
 `checksum_address.py` does not make a network call. `read_block.py` calls `eth_getBlockByNumber` on Base Mainnet and prints the latest block summary.
@@ -23,3 +24,5 @@ python examples/offline_token_reads.py
 `offline_messages.py` hashes sample EIP-712 data and parses a sample Sign-In with Ethereum message offline.
 
 `offline_token_reads.py` demonstrates ERC-20 metadata, pair reserves, token units, and Multicall3 using a simulated transport with fixed sample values. It does not make a network call.
+
+`offline_protocol_reads.py` demonstrates offline ERC-4626 share math, sorted-pair Merkle proof verification, and ERC-2612 permit hashing. It does not make a network call.

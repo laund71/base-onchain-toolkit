@@ -54,6 +54,18 @@ python -m base_toolkit siwe-parse --file sign-in.txt --require-base
 # Read token metadata and liquidity pair reserves.
 python -m base_toolkit erc20-meta --contract 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 --block latest
 python -m base_toolkit pair-reserves --pair 0x... --network base-sepolia --block latest
+
+# Read ERC-4626 vaults, Chainlink feeds, and Base L1 origin data.
+python -m base_toolkit vault --vault 0x... --block latest
+python -m base_toolkit vault-quote --vault 0x... --assets 1000000
+python -m base_toolkit vault-quote --vault 0x... --shares 1000000 --receiver 0x...
+python -m base_toolkit price-feed --feed 0x... --now 1700000000 --max-age 3600
+python -m base_toolkit l1-block --network base
+
+# Verify Merkle proofs and hash ERC-2612 permits offline.
+python -m base_toolkit merkle-verify --leaf 0x... --root 0x... --proof '[]'
+python -m base_toolkit permit-hash --token-name 'USD Coin' --version 2 --chain-id 8453 --token 0x... --owner 0x... --spender 0x... --value 1000000 --nonce 0 --deadline 1800000000
+python -m base_toolkit permit-nonce --token 0x... --owner 0x...
 ```
 
 Replace each 0x... placeholder with the corresponding full value.
@@ -254,3 +266,44 @@ Run the offline examples from the repository root after installing the package:
 python examples/offline_messages.py
 python examples/offline_token_reads.py
 ```
+
+
+### ERC-4626 vaults
+
+`base_toolkit.vaults` reads `asset`, `totalAssets`, `totalSupply`, and share
+`decimals`, and quotes `convertToShares`, `convertToAssets`,
+`previewDeposit`, `previewRedeem`, and `maxDeposit`. The offline helpers
+`preview_shares_offline` and `preview_assets_offline` apply the ERC-4626
+virtual offset and round down. They do not model vault-specific fees.
+
+### Chainlink price feeds
+
+`base_toolkit.feeds.get_price_feed` reads `description`, `decimals`,
+`version`, and `latestRoundData`. `formatted_answer` scales the signed
+answer by the feed decimals. `is_stale` treats an incomplete round, a zero
+update time, or an update older than the chosen maximum age as stale.
+
+### Base L1Block
+
+`base_toolkit.l1block.get_l1_block_attributes` reads the L1Block predeploy at
+`0x4200000000000000000000000000000000000015`: L1 number, timestamp, base fee,
+block hash, and sequence number. `blobBaseFee`, `baseFeeScalar`, and
+`blobBaseFeeScalar` are included when present and otherwise reported as null.
+
+### Merkle proofs
+
+`base_toolkit.merkle` builds and verifies sorted-pair Merkle trees compatible
+with OpenZeppelin `MerkleProof`. `merkle_root` promotes an odd node
+unchanged. `verify_proof` returns whether a leaf and proof reconstruct the root.
+
+### ERC-2612 permits
+
+`base_toolkit.permit.build_permit_typed_data` builds Permit typed data and
+`hash_permit` returns its EIP-712 digest. Neither function signs or submits a
+permit. `get_permit_nonce` reads `nonces(owner)` and `DOMAIN_SEPARATOR()`
+when the token exposes it.
+
+### Protocol example
+
+`python examples/offline_protocol_reads.py` prints offline vault share math, a
+Merkle proof check, and a permit digest. It does not make a network call.

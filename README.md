@@ -54,7 +54,7 @@ python -m base_toolkit nft --contract 0x... --token-id 1
 
 `nft` reads an ERC-721 collection name and, when requested, `balanceOf`, `ownerOf`, and `tokenURI`. A reverted `ownerOf` or `tokenURI` is reported as null.
 
-See [docs/advanced.md](docs/advanced.md) for ABI decoding, ERC-1155, event logs, raw transactions, contract inspection, fee history, token units, Multicall3, EIP-712, and Sign-In with Ethereum commands.
+See [docs/advanced.md](docs/advanced.md) for ABI decoding, ERC-1155, event logs, raw transactions, contract inspection, fee history, token units, Multicall3, EIP-712, Sign-In with Ethereum, ERC-4626, Chainlink, L1Block, Merkle proof, and ERC-2612 commands.
 
 ## Library layout
 
@@ -84,6 +84,11 @@ See [docs/advanced.md](docs/advanced.md) for ABI decoding, ERC-1155, event logs,
 | `base_toolkit.eip712` | Offline EIP-712 typed structured data hashing |
 | `base_toolkit.siwe` | Offline EIP-4361 Sign-In with Ethereum message parsing |
 | `base_toolkit.defi` | Read-only ERC-20 metadata and Uniswap V2-style pair reserves |
+| `base_toolkit.vaults` | Read-only ERC-4626 vault state and share conversion quotes |
+| `base_toolkit.feeds` | Read-only Chainlink aggregator rounds and staleness checks |
+| `base_toolkit.l1block` | Read-only Base L1Block predeploy attributes |
+| `base_toolkit.merkle` | Offline sorted-pair Merkle roots and proof verification |
+| `base_toolkit.permit` | Offline ERC-2612 permit hashing and read-only nonce lookups |
 | `contracts/BaseTipJar.sol` | Minimal owner-withdraw tip jar |
 
 ## Examples
