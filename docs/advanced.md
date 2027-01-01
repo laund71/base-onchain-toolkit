@@ -316,3 +316,49 @@ when the token exposes it.
 
 `python examples/offline_protocol_reads.py` prints offline vault share math, a
 Merkle proof check, and a permit digest. It does not make a network call.
+
+### EIP-191 personal messages
+
+`base_toolkit.messages.personal_message_bytes` prefixes a message with
+`\x19Ethereum Signed Message:\n` and the decimal byte length.
+`hash_personal_message` returns the keccak256 digest of that payload.
+String messages are encoded as UTF-8, so the length counts bytes rather than
+characters. These helpers do not sign or recover a signature.
+
+### ERC-2981 royalties
+
+`base_toolkit.royalties.get_royalty_info` reads `royaltyInfo(tokenId, salePrice)`
+and reports the receiver and royalty amount. `royalty_bps` is the royalty as
+basis points of the sale price, rounded down, or null when the sale price is
+zero. `supports_erc2981` reads `supportsInterface` for `0x2a55205a`.
+
+### Uniswap V3 pools
+
+`base_toolkit.pools.get_v3_pool_state` reads `token0`, `token1`, `fee`,
+`tickSpacing`, `liquidity`, and `slot0`. The quoted price is the raw
+token1/token0 ratio `(sqrtPriceX96 / 2**96) ** 2`. It is not adjusted for
+token decimals.
+
+### ERC-5267 domains
+
+`base_toolkit.domains.get_eip712_domain` reads `eip712Domain()` and decodes
+the fields bitmask: name `0x01`, version `0x02`, chain id `0x04`,
+verifying contract `0x08`, and salt `0x10`.
+
+### ERC-1271 contract signatures
+
+`base_toolkit.erc1271.check_contract_signature` calls
+`isValidSignature(bytes32, bytes)` with `eth_call`. The signature is valid
+only when the returned magic value is `0x1626ba7e`.
+
+### Ownable and AccessControl
+
+`base_toolkit.access.get_owner` reads `owner()`. `has_role` reads
+`hasRole(role, account)`, and `get_role_admin` reads `getRoleAdmin(role)`.
+A role may be a name, which is hashed with keccak256, or a 32-byte id.
+
+### Builder example
+
+`python examples/offline_builder_reads.py` prints an EIP-191 personal-message
+digest and the raw V3 price when `sqrtPriceX96` equals `2**96`. It does not
+make a network call.

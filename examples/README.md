@@ -26,3 +26,5 @@ python examples/offline_protocol_reads.py
 `offline_token_reads.py` demonstrates ERC-20 metadata, pair reserves, token units, and Multicall3 using a simulated transport with fixed sample values. It does not make a network call.
 
 `offline_protocol_reads.py` demonstrates offline ERC-4626 share math, sorted-pair Merkle proof verification, and ERC-2612 permit hashing. It does not make a network call.
+
+- `offline_builder_reads.py`: offline EIP-191 personal-message hash and raw Uniswap V3 price.

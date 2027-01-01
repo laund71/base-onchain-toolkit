@@ -54,7 +54,7 @@ python -m base_toolkit nft --contract 0x... --token-id 1
 
 `nft` reads an ERC-721 collection name and, when requested, `balanceOf`, `ownerOf`, and `tokenURI`. A reverted `ownerOf` or `tokenURI` is reported as null.
 
-See [docs/advanced.md](docs/advanced.md) for ABI decoding, ERC-1155, event logs, raw transactions, contract inspection, fee history, token units, Multicall3, EIP-712, Sign-In with Ethereum, ERC-4626, Chainlink, L1Block, Merkle proof, and ERC-2612 commands.
+See [docs/advanced.md](docs/advanced.md) for ABI decoding, ERC-1155, event logs, raw transactions, contract inspection, fee history, token units, Multicall3, EIP-712, Sign-In with Ethereum, ERC-4626, Chainlink, L1Block, Merkle proof, ERC-2612, EIP-191, ERC-2981, Uniswap V3, ERC-5267, ERC-1271, and access-control commands.
 
 ## Library layout
 
@@ -89,6 +89,12 @@ See [docs/advanced.md](docs/advanced.md) for ABI decoding, ERC-1155, event logs,
 | `base_toolkit.l1block` | Read-only Base L1Block predeploy attributes |
 | `base_toolkit.merkle` | Offline sorted-pair Merkle roots and proof verification |
 | `base_toolkit.permit` | Offline ERC-2612 permit hashing and read-only nonce lookups |
+| `base_toolkit.access` | Read-only Ownable owner and AccessControl role checks |
+| `base_toolkit.messages` | Offline EIP-191 personal signed message hashing |
+| `base_toolkit.royalties` | Read-only ERC-2981 royalty info lookups |
+| `base_toolkit.pools` | Read-only Uniswap V3 pool state and raw price math |
+| `base_toolkit.domains` | Read-only ERC-5267 EIP-712 domain lookups |
+| `base_toolkit.erc1271` | Read-only ERC-1271 contract signature checks |
 | `contracts/BaseTipJar.sol` | Minimal owner-withdraw tip jar |
 
 ## Examples
