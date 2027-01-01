@@ -1,4 +1,4 @@
-"""CLI commands for vaults, price feeds, L1Block, Merkle proofs, and permits."""
+"""CLI commands for vaults, price feeds, L1Block, Merkle proofs, permits, and later protocol reads."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import argparse
 import json
 from typing import Any, Callable
 
-from base_toolkit import feeds, l1block, merkle, permit, vaults
+from base_toolkit import access, domains, erc1271, feeds, l1block, merkle, messages, permit, pools, royalties, vaults
 from base_toolkit.rpc import RpcClient
 
 COMMANDS = {
@@ -17,6 +17,13 @@ COMMANDS = {
     "merkle-verify",
     "permit-hash",
     "permit-nonce",
+    "personal-hash",
+    "royalty",
+    "v3-pool",
+    "eip712-domain",
+    "erc1271",
+    "contract-owner",
+    "has-role",
 }
 
 
@@ -61,6 +68,40 @@ def register(add: Callable[..., argparse.ArgumentParser]) -> None:
     p = add("permit-nonce", "Read an ERC-2612 nonce and domain separator", network=True)
     p.add_argument("--token", required=True)
     p.add_argument("--owner", required=True)
+    p.add_argument("--block", default="latest")
+
+    p = add("personal-hash", "Hash an EIP-191 personal signed message offline")
+    p.add_argument("--message", required=True, help="UTF-8 message text")
+
+    p = add("royalty", "Read ERC-2981 royalty info for a token sale", network=True)
+    p.add_argument("--contract", required=True)
+    p.add_argument("--token-id", type=int, required=True)
+    p.add_argument("--sale-price", type=int, required=True)
+    p.add_argument("--block", default="latest")
+    p.add_argument("--check-interface", action="store_true", help="Also read supportsInterface for ERC-2981")
+
+    p = add("v3-pool", "Read Uniswap V3 style pool slot0, liquidity, and price", network=True)
+    p.add_argument("--pool", required=True)
+    p.add_argument("--block", default="latest")
+
+    p = add("eip712-domain", "Read an ERC-5267 EIP-712 domain", network=True)
+    p.add_argument("--contract", required=True)
+    p.add_argument("--block", default="latest")
+
+    p = add("erc1271", "Check an ERC-1271 contract signature", network=True)
+    p.add_argument("--contract", required=True)
+    p.add_argument("--hash", required=True, help="32-byte digest as 0x hex")
+    p.add_argument("--signature", required=True, help="Signature bytes as 0x hex")
+    p.add_argument("--block", default="latest")
+
+    p = add("contract-owner", "Read Ownable owner()", network=True)
+    p.add_argument("--contract", required=True)
+    p.add_argument("--block", default="latest")
+
+    p = add("has-role", "Read AccessControl hasRole and role admin", network=True)
+    p.add_argument("--contract", required=True)
+    p.add_argument("--role", required=True, help="Role name or 32-byte role id")
+    p.add_argument("--account", required=True)
     p.add_argument("--block", default="latest")
 
 
@@ -140,5 +181,46 @@ def run(args: argparse.Namespace, client_factory: Callable[..., RpcClient] = Rpc
             "owner": record.owner,
             "nonce": record.nonce,
             "domain_separator": record.domain_separator,
+        }
+    if command == "personal-hash":
+        payload = messages.personal_message_bytes(args.message)
+        return {
+            "message": args.message,
+            "payload": "0x" + payload.hex(),
+            "digest": messages.hash_personal_message_hex(args.message),
+        }
+    if command == "royalty":
+        client = client_factory(args.network)
+        info = royalties.get_royalty_info(client, args.contract, args.token_id, args.sale_price, args.block)
+        payload = dict(info.to_dict(), network=client.network.name)
+        if args.check_interface:
+            payload["supports_erc2981"] = royalties.supports_erc2981(client, args.contract, args.block)
+        return payload
+    if command == "v3-pool":
+        client = client_factory(args.network)
+        return dict(pools.get_v3_pool_state(client, args.pool, args.block).to_dict(), network=client.network.name)
+    if command == "eip712-domain":
+        client = client_factory(args.network)
+        return dict(domains.get_eip712_domain(client, args.contract, args.block).to_dict(), network=client.network.name)
+    if command == "erc1271":
+        client = client_factory(args.network)
+        result = erc1271.check_contract_signature(client, args.contract, args.hash, args.signature, args.block)
+        return dict(result.to_dict(), network=client.network.name)
+    if command == "contract-owner":
+        client = client_factory(args.network)
+        return {
+            "network": client.network.name,
+            "contract": args.contract,
+            "owner": access.get_owner(client, args.contract, args.block),
+        }
+    if command == "has-role":
+        client = client_factory(args.network)
+        return {
+            "network": client.network.name,
+            "contract": args.contract,
+            "role": access.role_id(args.role),
+            "account": args.account,
+            "has_role": access.has_role(client, args.contract, args.role, args.account, args.block),
+            "role_admin": access.get_role_admin(client, args.contract, args.role, args.block),
         }
     raise ValueError(f"unknown command {command}")
