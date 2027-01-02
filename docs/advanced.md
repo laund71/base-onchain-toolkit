@@ -373,3 +373,68 @@ A role may be a name, which is hashed with keccak256, or a 32-byte id.
 `python examples/offline_builder_reads.py` prints an EIP-191 personal-message
 digest and the raw V3 price when `sqrtPriceX96` equals `2**96`. It does not
 make a network call.
+
+### Basename records
+
+`base_toolkit.basename_records.get_basename_records` looks up the resolver in
+the Basenames registry and reads only the requested records. Text keys are
+case-sensitive. Unset records are returned as null. `evm_coin_type` converts an
+EVM chain id into its ENSIP-11 coin type, using 60 for Ethereum. Other coin
+types are returned as hexadecimal bytes. `decode_contenthash` decodes IPFS
+and Swarm content hashes offline and retains the raw bytes of other protocols.
+It does not download the referenced content.
+
+### EAS attestation data
+
+`base_toolkit.eas_data.encode_attestation_data` takes a schema such as
+`address recipient,uint256 score,string note` and an object containing every
+named field. Byte values in JSON are represented as 0x-prefixed hex strings.
+`decode_attestation_data` rejects non-canonical ABI data.
+`get_decoded_attestation` reads an attestation and its schema from Base.
+Use `eas-decode --schema ... --data ...` to decode existing data offline.
+
+### Solidity storage
+
+`base_toolkit.storage.storage_layout` calculates locations for consecutive
+state variables. `mapping_slot` derives a mapping entry, including string and
+bytes keys, which are concatenated without padding. `array_element_location`
+handles packed elements in dynamic and fixed-size arrays. `erc7201_slot`
+derives a namespaced storage base. Offsets count bytes from the least
+significant byte of the storage word.
+
+`read_storage_array` reads a bounded slice of an elementary array, and
+`read_storage_bytes` reads short or long bytes and strings. Both pin their
+reads to one block. Supply decimal slot numbers or full 32-byte hex slots to
+the CLI. Mapping keys passed to `storage-slot --key` must be JSON values.
+
+```python
+from base_toolkit.storage import decode_storage_value, mapping_slot, storage_layout
+
+layout = storage_layout(["uint128", "bool"])
+balances = mapping_slot(2, "address", "0x5810557e386229a169c330e99a032952f468dc49")
+packed = (12 | (1 << 128)).to_bytes(32, "big")
+assert decode_storage_value(packed, "bool", layout[1].offset) is True
+```
+
+### Safe multisig
+
+`base_toolkit.safe.get_safe` reads owners, the signing threshold, nonce,
+version, native balance, and all enabled modules at one block. Pass `owner`
+to also check ownership. Safe versions before paginated module support do not
+implement `getModulesPaginated`, and the snapshot reports an error for those
+contracts. An uninitialized Safe is reported with `initialized` set to false.
+
+### Aerodrome v2 pools
+
+`base_toolkit.aerodrome.find_aerodrome_pool` queries an Aerodrome v2 factory
+for the stable or volatile pool of two tokens. `get_aerodrome_pool` reads
+pool metadata and the factory fee. `decimal_scale0` and `decimal_scale1` are
+the scaling factors `10 ** decimals` returned by the pool. Supplying
+`token_in` and `amount_in` adds a read-only `getAmountOut` quote and a
+minimum output using the requested slippage. The default slippage is 50 basis
+points. This module reads Aerodrome v2 pools, not Aerodrome Slipstream pools.
+
+### Contract data example
+
+`python examples/offline_contract_data.py` demonstrates all five modules with
+a simulated RPC transport. It does not make a network call.

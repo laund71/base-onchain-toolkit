@@ -65,6 +65,6 @@ def test_new_documented_python_examples() -> None:
     section = text.split("### Token units", 1)[1]
     fence = chr(96) * 3
     blocks = re.findall(fence + r"python\n(.*?)" + fence, section, re.S)
-    assert len(blocks) == 4
+    assert len(blocks) == 5
     for block in blocks:
         exec(compile(block, "docs/advanced.md", "exec"), {})

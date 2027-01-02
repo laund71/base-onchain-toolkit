@@ -54,7 +54,7 @@ python -m base_toolkit nft --contract 0x... --token-id 1
 
 `nft` reads an ERC-721 collection name and, when requested, `balanceOf`, `ownerOf`, and `tokenURI`. A reverted `ownerOf` or `tokenURI` is reported as null.
 
-See [docs/advanced.md](docs/advanced.md) for ABI decoding, ERC-1155, event logs, raw transactions, contract inspection, fee history, token units, Multicall3, EIP-712, Sign-In with Ethereum, ERC-4626, Chainlink, L1Block, Merkle proof, ERC-2612, EIP-191, ERC-2981, Uniswap V3, ERC-5267, ERC-1271, and access-control commands.
+See [docs/advanced.md](docs/advanced.md) for ABI decoding, ERC-1155, event logs, raw transactions, contract inspection, fee history, token units, Multicall3, EIP-712, Sign-In with Ethereum, ERC-4626, Chainlink, L1Block, Merkle proof, ERC-2612, EIP-191, ERC-2981, Uniswap V3, ERC-5267, ERC-1271, access-control, Basename records, EAS data, Solidity storage, Safe, and Aerodrome commands.
 
 ## Library layout
 
@@ -95,6 +95,11 @@ See [docs/advanced.md](docs/advanced.md) for ABI decoding, ERC-1155, event logs,
 | `base_toolkit.pools` | Read-only Uniswap V3 pool state and raw price math |
 | `base_toolkit.domains` | Read-only ERC-5267 EIP-712 domain lookups |
 | `base_toolkit.erc1271` | Read-only ERC-1271 contract signature checks |
+| `base_toolkit.basename_records` | Read-only Basename text records, content hashes, and multi-coin addresses |
+| `base_toolkit.eas_data` | Named EAS attestation data encoding and decoding |
+| `base_toolkit.storage` | Solidity storage slot derivation and packed storage reads |
+| `base_toolkit.safe` | Read-only Safe multisig configuration and enabled modules |
+| `base_toolkit.aerodrome` | Read-only Aerodrome v2 stable and volatile pools and quotes |
 | `contracts/BaseTipJar.sol` | Minimal owner-withdraw tip jar |
 
 ## Examples

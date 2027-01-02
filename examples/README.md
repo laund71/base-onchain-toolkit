@@ -13,6 +13,7 @@ python examples/read_transfers.py WETH --network base --blocks 2
 python examples/offline_messages.py
 python examples/offline_token_reads.py
 python examples/offline_protocol_reads.py
+python examples/offline_contract_data.py
 ```
 
 `checksum_address.py` does not make a network call. `read_block.py` calls `eth_getBlockByNumber` on Base Mainnet and prints the latest block summary.
@@ -28,3 +29,4 @@ python examples/offline_protocol_reads.py
 `offline_protocol_reads.py` demonstrates offline ERC-4626 share math, sorted-pair Merkle proof verification, and ERC-2612 permit hashing. It does not make a network call.
 
 - `offline_builder_reads.py`: offline EIP-191 personal-message hash and raw Uniswap V3 price.
+- `offline_contract_data.py`: offline attestation data, Solidity storage, and simulated Basename, Safe, and Aerodrome reads.
