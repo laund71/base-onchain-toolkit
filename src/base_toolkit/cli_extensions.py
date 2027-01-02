@@ -7,7 +7,7 @@ import json
 from dataclasses import asdict, is_dataclass
 from typing import Any
 
-from base_toolkit import cli_protocol_tools, cli_token_tools, codec, contracts, erc1155, events, fee_history, rlp, transactions
+from base_toolkit import cli_protocol_tools, cli_records_tools, cli_token_tools, codec, contracts, erc1155, events, fee_history, rlp, transactions
 from base_toolkit.rpc import RpcClient
 
 
@@ -65,7 +65,7 @@ COMMANDS = {
     "create-address",
     "chain-check",
     "fee-history",
-} | cli_token_tools.COMMANDS | cli_protocol_tools.COMMANDS
+} | cli_token_tools.COMMANDS | cli_protocol_tools.COMMANDS | cli_records_tools.COMMANDS
 
 
 def register(sub: Any) -> None:
@@ -135,6 +135,7 @@ def register(sub: Any) -> None:
     )
     cli_token_tools.register(add)
     cli_protocol_tools.register(add)
+    cli_records_tools.register(add)
 
 
 def run(args: argparse.Namespace) -> int:
@@ -148,6 +149,11 @@ def run(args: argparse.Namespace) -> int:
 
     if command in cli_protocol_tools.COMMANDS:
         result = cli_protocol_tools.run(args, RpcClient)
+        print(json.dumps(result, indent=2, default=_json_default))
+        return 0
+
+    if command in cli_records_tools.COMMANDS:
+        result = cli_records_tools.run(args, RpcClient)
         print(json.dumps(result, indent=2, default=_json_default))
         return 0
 
